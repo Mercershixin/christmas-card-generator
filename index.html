@@ -38,6 +38,21 @@
   .make-own{display:none;text-align:center;margin-top:16px} body.viewing .make-own{display:block}
   .make-own a{color:#fff;font-weight:700}
   #lang{float:right;background:#eee4cf;color:var(--ink);padding:6px 14px;font-size:13px}
+  /* Envelope opening (recipient view only, from @angelo's feedback) */
+  .envelope-wrap{display:none;text-align:center;padding:48px 10px 8px}
+  body.viewing.sealed .envelope-wrap{display:block}
+  body.viewing.sealed #card,body.viewing.sealed .make-own{opacity:0;transform:translateY(26px) scale(.97);pointer-events:none}
+  #card,.make-own{transition:opacity .7s ease,transform .7s ease}
+  .envelope{position:relative;width:min(440px,88vw);aspect-ratio:8/5;margin:0 auto;border-radius:14px;background:linear-gradient(160deg,#fff7e8,#f3e2bd);box-shadow:0 24px 60px rgba(0,0,0,.35);cursor:pointer;padding:0;overflow:visible}
+  .envelope::before{content:"";position:absolute;inset:0;border-radius:14px;background:linear-gradient(to top right,transparent 49.6%,rgba(179,58,58,.16) 50%,transparent 50.4%),linear-gradient(to top left,transparent 49.6%,rgba(179,58,58,.16) 50%,transparent 50.4%)}
+  .envelope .flap{position:absolute;left:0;right:0;top:0;height:52%;background:linear-gradient(180deg,#b33a3a,#8f2b2b);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top center;transition:transform .8s ease;z-index:2;border-radius:14px 14px 0 0}
+  .envelope .seal{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8c476,#b8862b);display:flex;align-items:center;justify-content:center;font-size:26px;z-index:3;box-shadow:0 6px 16px rgba(0,0,0,.25);transition:opacity .4s ease,transform .4s ease}
+  .envelope .env-to{position:absolute;left:0;right:0;bottom:12%;font-size:19px;font-weight:700;color:#7a2e35;z-index:1;padding:0 18px}
+  .envelope:focus-visible{outline:3px solid #f0c987;outline-offset:4px}
+  body.opening .envelope .flap{transform:rotateX(180deg)}
+  body.opening .envelope .seal{opacity:0;transform:translate(-50%,-50%) scale(1.5)}
+  .env-hint{color:#fff7e8;font-size:16px;margin:22px 0 0;opacity:.95}
+  @media(prefers-reduced-motion:reduce){#card,.make-own,.envelope .flap,.envelope .seal{transition:none}}
 </style>
 </head>
 <body>
@@ -66,6 +81,14 @@
     <p id="status" role="status"></p>
   </section>
   <section>
+    <div class="envelope-wrap">
+      <button class="envelope" id="envelope" type="button" aria-label="打开这张圣诞贺卡">
+        <span class="flap" aria-hidden="true"></span>
+        <span class="seal" aria-hidden="true">🎄</span>
+        <span class="env-to" id="envTo"></span>
+      </button>
+      <p class="env-hint" id="envHint">你收到一张圣诞贺卡，点信封打开 🎁</p>
+    </div>
     <article class="card theme-classic" id="card">
       <div class="tree">🎄</div>
       <h2>Merry Christmas</h2>
@@ -87,8 +110,8 @@ const blessings = [
   "愿你有人陪、有事做、有期待，圣诞和每一天都闪闪发光。"
 ];
 const I18N = {
-  zh:{btn:"EN",h1:"🎄 圣诞贺卡生成器",sub:"填好名字和祝福，生成一个专属链接发给朋友。对方打开链接就能看到这张卡，不用注册。",labelTo:"送给谁",labelMsg:"祝福语",labelFrom:"你的名字",labelTheme:"卡片风格",optClassic:"经典金绿",optNight:"冬夜星空",optBerry:"莓果红",copy:"复制分享链接",random:"换一句祝福",own:"我也做一张 →",dear:n=>"亲爱的 "+n+"：",friend:"朋友",yours:"你的朋友",phTo:"例如：小明",phFrom:"例如：kiana",copied:"链接已复制，发给朋友就能打开这张卡 🎁",manual:"链接已生成在地址栏，手动复制即可。"},
-  en:{btn:"中文",h1:"🎄 Christmas Card Generator",sub:"Add a name and a greeting, get a personal link to send a friend. They open it and see the card — no sign-up.",labelTo:"Who is it for?",labelMsg:"Your greeting",labelFrom:"Your name",labelTheme:"Card style",optClassic:"Classic gold & green",optNight:"Winter night",optBerry:"Berry red",copy:"Copy share link",random:"Random greeting",own:"Make your own →",dear:n=>"Dear "+n+",",friend:"friend",yours:"your friend",phTo:"e.g. Alex",phFrom:"e.g. kiana",copied:"Link copied — send it to a friend 🎁",manual:"Link is in the address bar — copy it manually."}
+  zh:{btn:"EN",h1:"🎄 圣诞贺卡生成器",sub:"填好名字和祝福，生成一个专属链接发给朋友。对方打开链接就能看到这张卡，不用注册。",labelTo:"送给谁",labelMsg:"祝福语",labelFrom:"你的名字",labelTheme:"卡片风格",optClassic:"经典金绿",optNight:"冬夜星空",optBerry:"莓果红",copy:"复制分享链接",random:"换一句祝福",own:"我也做一张 →",dear:n=>"亲爱的 "+n+"：",friend:"朋友",yours:"你的朋友",phTo:"例如：小明",phFrom:"例如：kiana",copied:"链接已复制，发给朋友就能打开这张卡 🎁",manual:"链接已生成在地址栏，手动复制即可。",envHint:"你收到一张圣诞贺卡，点信封打开 🎁",envOpen:"打开这张圣诞贺卡"},
+  en:{btn:"中文",h1:"🎄 Christmas Card Generator",sub:"Add a name and a greeting, get a personal link to send a friend. They open it and see the card — no sign-up.",labelTo:"Who is it for?",labelMsg:"Your greeting",labelFrom:"Your name",labelTheme:"Card style",optClassic:"Classic gold & green",optNight:"Winter night",optBerry:"Berry red",copy:"Copy share link",random:"Random greeting",own:"Make your own →",dear:n=>"Dear "+n+",",friend:"friend",yours:"your friend",phTo:"e.g. Alex",phFrom:"e.g. kiana",copied:"Link copied — send it to a friend 🎁",manual:"Link is in the address bar — copy it manually.",envHint:"You received a Christmas card — tap the envelope to open it 🎁",envOpen:"Open this Christmas card"}
 };
 let lang = "zh";
 function setLang(l){
@@ -97,6 +120,7 @@ function setLang(l){
   document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
   ["h1","sub","labelTo","labelMsg","labelFrom","labelTheme","optClassic","optNight","optBerry"].forEach(id => $(id).textContent = t[id]);
   $("to").placeholder = t.phTo; $("from").placeholder = t.phFrom;
+  $("envHint").textContent = t.envHint; $("envelope").setAttribute("aria-label", t.envOpen);
   $("lang").textContent = t.btn; $("copy").textContent = t.copy; $("random").textContent = t.random; $("own").textContent = t.own;
   render();
 }
@@ -106,6 +130,7 @@ function render(){
   $("cardTo").textContent = t.dear($("to").value.trim() || t.friend);
   $("cardMsg").textContent = $("msg").value.trim();
   $("cardFrom").textContent = "—— " + ($("from").value.trim() || t.yours);
+  $("envTo").textContent = t.dear($("to").value.trim() || t.friend);
   const theme = ["classic","night","berry"].includes($("theme").value) ? $("theme").value : "classic";
   $("card").className = "card theme-" + theme;
 }
@@ -129,7 +154,8 @@ $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(url); $("status").textContent = I18N[lang].copied; }
   catch { $("status").textContent = I18N[lang].manual; }
 };
-$("own").onclick = e => { e.preventDefault(); document.body.classList.remove("viewing"); history.replaceState(null,"",location.pathname);
+$("envelope").onclick = () => { document.body.classList.add("opening"); const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; setTimeout(() => { document.body.classList.remove("sealed","opening"); $("own").focus({preventScroll:true}); }, reduce ? 0 : 850); };
+$("own").onclick = e => { e.preventDefault(); document.body.classList.remove("viewing","sealed","opening"); history.replaceState(null,"",location.pathname);
   $("to").value = ""; $("from").value = "kiana"; $("theme").value = "classic";
   $("msg").value = lang === "en" ? blessingsEn[0] : blessings[0]; render(); window.scrollTo({top:0,behavior:"smooth"}); };
 // Recipient view: a shared link carries the card in its #hash, no backend needed.
@@ -138,7 +164,7 @@ if (location.hash.length > 1) {
   if (p.has("to") || p.has("msg")) {
     fields.forEach(f => { if (p.has(f)) $(f).value = p.get(f); });
     if (p.has("lang")) lang = I18N[p.get("lang")] ? p.get("lang") : "zh";
-    document.body.classList.add("viewing");
+    document.body.classList.add("viewing","sealed");
   }
 }
 setLang(lang);
